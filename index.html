@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Odin Projects Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* Custom styles to match the Odin Project aesthetic */
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            min-height: 100vh;
+            background-color: #f0f4f8; /* Light background for main content */
+        }
+
+        /* Custom styles to ensure the grid behaves correctly */
+        .project-grid {
+            display: grid;
+            /* Use a slightly smaller minmax for better three-column layout on common desktop widths */
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); 
+            gap: 1.5rem;
+        }
+
+        .project-card {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
+            /* Keeping a subtle accent border, but switching color to complement the green theme */
+            border-left: 8px solid #34d399; /* Emerald Green accent */
+            transition: transform 0.2s;
+        }
+        .project-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Set main layout to allow sidebar and main content */
+        @media (min-width: 1024px) {
+            body {
+                display: grid;
+                /* w-64 for sidebar is 256px. The image suggests a slightly wider sidebar. Let's use 280px */
+                grid-template-columns: 280px 1fr; 
+            }
+            .sidebar {
+                grid-column: 1 / 2;
+                position: fixed;
+                height: 100vh;
+            }
+            .main-content {
+                grid-column: 2 / 3;
+            }
+        }
+        
+        /* Custom style for the active sidebar link highlight */
+        .active-link-wrapper {
+            position: relative;
+        }
+        /* Style for the active pill background */
+        .active-link-wrapper .active-link::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            /* Tweak transform to center the pill better on a larger link */
+            transform: translate(-50%, -50%); 
+            width: 90%; /* Make the white pill slightly narrower than the sidebar */
+            height: 80%; /* Height of the pill */
+            background-color: white;
+            border-radius: 9999px; /* Fully rounded pill shape */
+            z-index: 0;
+            /* Match the image: push the pill to the right side of the icon */
+            left: 55%; 
+        }
+
+        /* Ensure the icon and text sit on top of the pill and are green */
+        .active-link-wrapper .active-link {
+            position: relative;
+            z-index: 10;
+            color: #15803d !important; /* Tailwind green-700 equivalent */
+        }
+        .active-link-wrapper .active-link svg {
+            stroke: #15803d !important;
+        }
+
+        /* Tweak for the main sidebar links */
+        .sidebar .nav-link {
+            /* Increase padding and margin to match the generous spacing in the image */
+            margin-bottom: 0.75rem; /* Space below each item */
+            padding-left: 1.5rem; /* Left padding for icon alignment */
+        }
+
+        /* Adjust the sidebar logo/title spacing to match the image better */
+        .sidebar-header {
+            margin-bottom: 2rem; /* Less space between logo and links */
+            padding-top: 1rem;
+            padding-bottom: 1rem;
+        }
+        
+        /* Mobile sidebar custom styles */
+        .sidebar.mobile-open {
+            display: block;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 50;
+        }
+
+        .sidebar.mobile-open nav {
+            /* Ensures nav takes up mobile height for easier clicking */
+            min-height: calc(100vh - 8rem); 
+        }
+
+        .sidebar:not(.mobile-open) {
+            display: none;
+        }
+        @media (min-width: 1024px) {
+            .sidebar {
+                /* Set a fixed width to match the new grid-template-columns */
+                width: 280px; 
+            }
+            .sidebar:not(.mobile-open) {
+                display: block; /* Always visible on desktop */
+            }
+            /* Adjust the content area padding on desktop */
+            .main-content {
+                padding: 1.5rem; /* Slightly reduced padding on desktop for a tighter look */
+            }
+        }
+
+        /* Custom Modal for alerts, since we cannot use alert() */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 100;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.4);
+            backdrop-filter: blur(5px);
+        }
+        .modal-content {
+            background-color: #fff;
+            position: absolute; 
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            padding: 20px;
+            border-radius: 8px;
+            width: 80%;
+            max-width: 400px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            animation: modal-pop 0.3s cubic-bezier(0.68, -0.55, 0.27, 1.55) forwards;
+        }
+
+        @keyframes modal-pop {
+            from { 
+                opacity: 0; 
+                transform: translate(-50%, -50%) scale(0.8);
+            }
+            75% {
+                transform: translate(-50%, -50%) scale(1.05);
+            }
+            to { 
+                opacity: 1; 
+                transform: translate(-50%, -50%) scale(1); 
+            }
+        }
+
+        /* Custom styling for the project card image container to hold the icon overlays */
+        .project-image-container {
+            position: relative;
+            /* Ensure aspect ratio is correct for the image area */
+            height: 180px; 
+            overflow: hidden;
+        }
+        .project-image-container img {
+            height: 100%;
+        }
+        /* Style for the overlay icons */
+        .project-icons-overlay {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            display: flex;
+            gap: 0.5rem;
+            z-index: 20;
+        }
+        .project-icon-btn {
+            background-color: rgba(255, 255, 255, 0.9);
+            border-radius: 9999px;
+            padding: 0.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+            transition: all 0.2s;
+        }
+        .project-icon-btn:hover {
+            background-color: white;
+            transform: scale(1.1);
+        }
+
+        /* --- NEW STYLES FOR MESSAGES PAGE --- */
+        .message-list {
+            max-height: 70vh; /* Control max height for scrolling */
+            overflow-y: auto;
+        }
+        .message-bubble {
+            max-width: 85%;
+            padding: 0.75rem 1rem;
+            border-radius: 1.5rem;
+            line-height: 1.4;
+            word-wrap: break-word;
+        }
+        .message-other {
+            background-color: #E2E8F0; /* Slate-200, representing a message from someone else */
+            /* Remove the border radius from the top-left corner to indicate the sender */
+            border-top-left-radius: 0.25rem; 
+            color: #1F2937; /* Dark text */
+        }
+        /* ------------------------------------- */
+    </style>
+</head>
+<body>
+
+    <div id="notification-modal" class="modal">
+        <div class="modal-content">
+            <h3 class="text-xl font-bold mb-3 text-gray-800" id="modal-title"></h3>
+            <p class="text-gray-700 mb-4" id="modal-body"></p>
+            <button id="modal-close" class="bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors shadow-md float-right">
+                Close
+            </button>
+            <div class="clear-both"></div>
+        </div>
+    </div>
+
+
+    <aside id="sidebar" class="sidebar hidden lg:block bg-[#3c6a46] text-white p-6 shadow-2xl h-full z-10">
+        <div class="sidebar-header flex items-center space-x-3 mb-12 justify-start">
+            <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 10V3L4 14h7v7l9-11h-7z" fill="none" stroke="#fff"></path>
+            </svg>
+            <span class="text-2xl font-extrabold tracking-wide">The Odin Project</span>
+        </div>
+        
+        <nav id="sidebar-nav" class="space-y-4">
+            
+            <div class="active-link-wrapper data-nav-link">
+                <a href="#projects" data-target="projects" class="nav-link active-link flex items-center space-x-4 p-3 rounded-xl hover:bg-green-600 transition-colors font-bold text-lg">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path></svg>
+                    <span>Projects</span>
+                </a>
+            </div>
+
+            <div class="data-nav-link">
+                <a href="#messages" data-target="messages" class="nav-link flex items-center space-x-4 p-3 rounded-xl hover:bg-green-600 transition-colors font-semibold text-lg">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                    <span>Messages</span>
+                </a>
+            </div>
+
+            <div class="data-nav-link">
+                <a href="#stats" data-target="stats" class="nav-link flex items-center space-x-4 p-3 rounded-xl hover:bg-green-600 transition-colors font-semibold text-lg">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.99 15H15V8a2 2 0 00-2-2H8"></path></svg>
+                    <span>Stats</span>
+                </a>
+            </div>
+
+            <div class="pt-4 mt-4 border-t border-green-600"></div>
+
+            <div class="data-nav-link">
+                <a href="#profile" data-target="profile" class="nav-link flex items-center space-x-4 p-3 rounded-xl hover:bg-green-600 transition-colors font-semibold text-lg">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                    <span>Profile</span>
+                </a>
+            </div>
+
+            <div class="data-nav-link">
+                <a href="#setting" data-target="setting" class="nav-link flex items-center space-x-4 p-3 rounded-xl hover:bg-green-600 transition-colors font-semibold text-lg">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.228.01 2.573-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                    <span>Setting</span>
+                </a>
+            </div>
+        </nav>
+        
+        <div class="absolute bottom-6 left-0 right-0 px-6">
+             <div class="flex items-center space-x-3 text-sm text-green-200">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"></path></svg>
+                <span id="logout-btn" class="cursor-pointer hover:text-white transition-colors">Logout</span>
+             </div>
+        </div>
+    </aside>
+
+    <main class="main-content flex-grow p-4 sm:p-8 lg:p-6 overflow-y-auto">
+
+        <header class="bg-white p-4 lg:p-6 rounded-xl shadow-lg mb-8 flex justify-between items-center">
+            <button id="menu-toggle" class="lg:hidden p-2 rounded-full hover:bg-gray-100 text-gray-700">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+            </button>
+            <h1 class="text-3xl font-extrabold text-gray-900 hidden sm:block">Dashboard</h1>
+            
+            <div class="flex items-center space-x-4">
+                <button id="search-btn" class="p-2 rounded-full hover:bg-gray-100 text-gray-700 transition-colors">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                </button>
+
+                <button id="notification-bell" class="p-2 rounded-full hover:bg-gray-100 text-gray-700 relative transition-colors">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1"></path></svg>
+                    <span id="notification-dot" class="absolute top-1 right-1 w-2 h-2 bg-green-500 rounded-full"></span>
+                </button>
+
+                <img id="user-avatar-btn" src="https://placehold.co/48x48/65a30d/ffffff?text=U" onerror="this.onerror=null; this.src='https://placehold.co/48x48/65a30d/ffffff?text=U';" alt="User Avatar" class="w-12 h-12 rounded-full object-cover shadow-md border-2 border-white cursor-pointer">
+            </div>
+        </header>
+        
+        <h1 class="text-3xl font-extrabold text-gray-900 mb-8 sm:hidden">Dashboard</h1>
+
+
+        <div id="projects" class="data-page"> 
+            <section id="projects-section" class="mb-10">
+                <h2 class="text-3xl font-extrabold text-gray-800 mb-6">Projects</h2>
+                <div id="project-list" class="project-grid">
+                    
+                    <div class="project-card bg-white p-4 rounded-xl data-project flex flex-col justify-between">
+                        <div class="project-image-container mb-4">
+                            <img src="https://placehold.co/320x180/e5e7eb/4caf50?text=Project+Dashboard" onerror="this.onerror=null; this.src='https://placehold.co/320x180/e5e7eb/4caf50?text=Project+Dashboard';" alt="Project Dashboard" class="w-full h-full rounded-lg object-cover border border-gray-200">
+                            <div class="project-icons-overlay">
+                                <button class="project-icon-btn data-action-share">
+                                    <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.035 3.513m-.733 3.565A1.94 1.94 0 0015 19.5c0-.663-.298-1.298-.813-1.738l.732.731zm-.732-5.114l6.035-3.513m.035-2.787a3 3 0 110-2.684 3 3 0 010 2.684z"></path></svg>
+                                </button>
+                                <button class="project-icon-btn data-action-favorite">
+                                    <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>
+                                </button>
+                            </div>
+                        </div>
+                        <h3 class="text-xl font-semibold mb-2 text-gray-900 data-title">Project Dashboard</h3>
+                        <p class="text-gray-600 text-sm data-description">Make your frontend development journey a success with this tool.</p>
+                        <div class="mt-4 flex justify-end text-green-600 hover:text-green-800 transition-colors">
+                           <a href="#" class="font-medium text-sm">View Project &rarr;</a>
+                        </div>
+                    </div>
+                    
+                    <div class="project-card bg-white p-4 rounded-xl data-project flex flex-col justify-between">
+                        <div class="project-image-container mb-4">
+                            <img src="https://placehold.co/320x180/fef3c7/a3e635?text=Better+Decor+Mockup" onerror="this.onerror=null; this.src='https://placehold.co/320x180/fef3c7/a3e635?text=Better+Decor+Mockup';" alt="Better Decor Mockup" class="w-full h-full rounded-lg object-cover border border-gray-200">
+                            <div class="project-icons-overlay">
+                                <button class="project-icon-btn data-action-share">
+                                    <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.035 3.513m-.733 3.565A1.94 1.94 0 0015 19.5c0-.663-.298-1.298-.813-1.738l.732.731zm-.732-5.114l6.035-3.513m.035-2.787a3 3 0 110-2.684 3 3 0 010 2.684z"></path></svg>
+                                </button>
+                                <button class="project-icon-btn data-action-favorite">
+                                    <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>
+                                </button>
+                            </div>
+                        </div>
+                        <h3 class="text-xl font-semibold mb-2 text-gray-900 data-title">Better Decor</h3>
+                        <p class="text-gray-600 text-sm data-description">Make your home your sanctuary.</p>
+                         <div class="mt-4 flex justify-end text-green-600 hover:text-green-800 transition-colors">
+                           <a href="#" class="font-medium text-sm">View Project &rarr;</a>
+                         </div>
+                    </div>
+
+                    <div class="project-card bg-white p-4 rounded-xl data-project flex flex-col justify-between">
+                        <div class="project-image-container mb-4">
+                            <img src="https://placehold.co/320x180/bfdbfe/00bcd4?text=Calculator+App" onerror="this.onerror=null; this.src='https://placehold.co/320x180/bfdbfe/00bcd4?text=Calculator+App';" alt="Calculator App" class="w-full h-full rounded-lg object-cover border border-gray-200">
+                             <div class="project-icons-overlay">
+                                <button class="project-icon-btn data-action-share">
+                                    <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.035 3.513m-.733 3.565A1.94 1.94 0 0015 19.5c0-.663-.298-1.298-.813-1.738l.732.731zm-.732-5.114l6.035-3.513m.035-2.787a3 3 0 110-2.684 3 3 0 010 2.684z"></path></svg>
+                                </button>
+                                <button class="project-icon-btn data-action-favorite">
+                                    <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>
+                                </button>
+                            </div>
+                        </div>
+                        <h3 class="text-xl font-semibold mb-2 text-gray-900 data-title">Calculator</h3>
+                        <p class="text-gray-600 text-sm data-description">The simple, yet powerful tool for your everyday calculations.</p>
+                         <div class="mt-4 flex justify-end text-green-600 hover:text-green-800 transition-colors">
+                           <a href="#" class="font-medium text-sm">View Project &rarr;</a>
+                         </div>
+                    </div>
+
+                    <div class="project-card bg-white p-4 rounded-xl data-project flex flex-col justify-between">
+                        <div class="project-image-container mb-4">
+                            <img src="https://placehold.co/320x180/f87171/dc2626?text=Etch+A+Sketch" onerror="this.onerror=null; this.src='https://placehold.co/320x180/f87171/dc2626?text=Etch+A+Sketch';" alt="Etch A Sketch" class="w-full h-full rounded-lg object-cover border border-gray-200">
+                             <div class="project-icons-overlay">
+                                <button class="project-icon-btn data-action-share">
+                                    <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.035 3.513m-.733 3.565A1.94 1.94 0 0015 19.5c0-.663-.298-1.298-.813-1.738l.732.731zm-.732-5.114l6.035-3.513m.035-2.787a3 3 0 110-2.684 3 3 0 010 2.684z"></path></svg>
+                                </button>
+                                <button class="project-icon-btn data-action-favorite">
+                                    <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>
+                                </button>
+                            </div>
+                        </div>
+                        <h3 class="text-xl font-semibold mb-2 text-gray-900 data-title">Etch A Sketch</h3>
+                        <p class="text-gray-600 text-sm data-description">Draw and create digital art with adjustable grid sizes.</p>
+                         <div class="mt-4 flex justify-end text-green-600 hover:text-green-800 transition-colors">
+                           <a href="#" class="font-medium text-sm">View Project &rarr;</a>
+                         </div>
+                    </div>
+                    
+                    <div class="project-card bg-white p-4 rounded-xl data-project flex flex-col justify-between">
+                        <div class="project-image-container mb-4">
+                            <img src="https://placehold.co/320x180/ffedd5/f97316?text=RPS+Game" onerror="this.onerror=null; this.src='https://placehold.co/320x180/ffedd5/f97316?text=RPS+Game';" alt="Rock Paper Scissors" class="w-full h-full rounded-lg object-cover border border-gray-200">
+                             <div class="project-icons-overlay">
+                                <button class="project-icon-btn data-action-share">
+                                    <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.035 3.513m-.733 3.565A1.94 1.94 0 0015 19.5c0-.663-.298-1.298-.813-1.738l.732.731zm-.732-5.114l6.035-3.513m.035-2.787a3 3 0 110-2.684 3 3 0 010 2.684z"></path></svg>
+                                </button>
+                                <button class="project-icon-btn data-action-favorite">
+                                    <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>
+                                </button>
+                            </div>
+                        </div>
+                        <h3 class="text-xl font-semibold mb-2 text-gray-900 data-title">RPS Game</h3>
+                        <p class="text-gray-600 text-sm data-description">Test your luck against the computer in this classic game.</p>
+                         <div class="mt-4 flex justify-end text-green-600 hover:text-green-800 transition-colors">
+                           <a href="#" class="font-medium text-sm">View Project &rarr;</a>
+                         </div>
+                    </div>
+                </div>
+            </section>
+            
+            </div>
+
+
+        <div id="profile" class="data-page hidden p-4 sm:p-6">
+    
+    <div class="bg-white p-6 rounded-xl shadow-lg mb-8 flex items-start space-x-6 border border-gray-100">
+        <img src="https://placehold.co/100x100/e0f2f1/047857?text=BG" 
+             onerror="this.onerror=null; this.src='https://placehold.co/100x100/e0f2f1/047857?text=BG';" 
+             alt="Genius C Avatar" 
+             class="w-24 h-24 rounded-full object-cover shadow-md">
+        
+        <div class="flex-grow">
+            <h2 class="text-4xl font-extrabold text-gray-900">Genius C</h2>
+            <p class="text-lg text-gray-600 mb-3">Fullstack Developer | Capetown, South Africa</p>
+            <p class="text-gray-700 leading-relaxed max-w-2xl mb-4">
+                Passionate about crafting beautiful and intuitive user interfaces with modern web 
+                technologies. Always learning and exploring new ways to create seamless user experiences.
+            </p>
+            
+            <div class="flex space-x-4 text-gray-500">
+    <!-- GitHub -->
+    <a href="https://github.com/codedbygenius" target="_blank" class="hover:text-gray-900 transition-colors" title="GitHub">
+        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path fill-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.417 2.865 8.173 6.84 9.504.5.092.682-.217.682-.482 0-.237-.008-.867-.013-1.702-2.782.603-3.37-1.343-3.37-1.343-.454-1.157-1.11-1.46-1.11-1.46-.908-.618.069-.607.069-.607 1.004.07 1.532 1.03 1.532 1.03.891 1.529 2.341 1.087 2.91.83.09-.64.349-1.087.633-1.337-2.22-.252-4.555-1.111-4.555-4.943 0-1.09.39-1.986 1.03-2.685-.104-.253-.446-1.272.097-2.65 0 0 .84-.27 2.75 1.022A9.558 9.558 0 0112 5.618c.85.005 1.704.116 2.504.331 1.909-1.292 2.748-1.022 2.748-1.022.542 1.378.201 2.398.097 2.65a3.86 3.86 0 011.028 2.685c0 3.832-2.337 4.689-4.564 4.935.359.31.678.92.678 1.855 0 1.337-.012 2.417-.012 2.747 0 .266.18.577.687.481C21.144 20.183 24 16.426 24 12.017 24 6.484 19.522 2 14 2z" clip-rule="evenodd"></path>
+        </svg>
+    </a>
+
+    <!-- LinkedIn -->
+    <a href="#" target="_blank" class="hover:text-blue-600 transition-colors" title="LinkedIn">
+        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.7c-.9 0-1.62-.72-1.62-1.6s.72-1.6 1.62-1.6 1.62.72 1.62 1.6-.72 1.6-1.62 1.6zm13.5 12.7h-3v-5.6c0-1.35-.49-2.03-1.52-2.03-.83 0-1.33.56-1.55 1.1-.08.2-.08.38-.08.6v6h-3v-11h3v1.3c.42-.64 1.15-1.55 3.03-1.55 2.19 0 3.97 1.43 3.97 4.56v6.69z"></path>
+        </svg>
+    </a>
+
+    <!-- Instagram -->
+    <a href="https://www.instagram.com/9zero98/" target="_blank" class="hover:text-pink-500 transition-colors" title="Instagram">
+        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M7.75 2h8.5A5.75 5.75 0 0 1 22 7.75v8.5A5.75 5.75 0 0 1 16.25 22h-8.5A5.75 5.75 0 0 1 2 16.25v-8.5A5.75 5.75 0 0 1 7.75 2zm0 1.5A4.25 4.25 0 0 0 3.5 7.75v8.5A4.25 4.25 0 0 0 7.75 20.5h8.5a4.25 4.25 0 0 0 4.25-4.25v-8.5A4.25 4.25 0 0 0 16.25 3.5h-8.5zm4.25 3.25a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 1.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm4.88-.88a.88.88 0 1 1 0 1.76.88.88 0 0 1 0-1.76z"></path>
+        </svg>
+    </a>
+</div>
+
+        </div>
+    </div>
+    
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        
+        <div class="lg:col-span-2 space-y-8">
+            
+            <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-100">
+                <h3 class="text-2xl font-bold text-gray-800 mb-4">Skills</h3>
+                <div class="flex flex-wrap gap-2">
+                    <span class="bg-green-100 text-green-800 text-sm font-medium px-3 py-1 rounded-full"><Ruby></Ruby></span>
+                    <!-- <span class="bg-green-100 text-green-800 text-sm font-medium px-3 py-1 rounded-full">React</span> -->
+                    <span class="bg-green-100 text-green-800 text-sm font-medium px-3 py-1 rounded-full">Rails</span>
+                    <span class="bg-green-100 text-green-800 text-sm font-medium px-3 py-1 rounded-full">CSS</span>
+                    <!-- <span class="bg-green-100 text-green-800 text-sm font-medium px-3 py-1 rounded-full">Node.js</span> -->
+                    <span class="bg-blue-100 text-blue-800 text-sm font-medium px-3 py-1 rounded-full">Figma</span>
+                    <span class="bg-gray-100 text-gray-800 text-sm font-medium px-3 py-1 rounded-full">Git & GitHub</span>
+                    <!-- <span class="bg-yellow-100 text-yellow-800 text-sm font-medium px-3 py-1 rounded-full">Digital Marketing</span> -->
+                </div>
+            </div>
+            
+            <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-100">
+                <h3 class="text-2xl font-bold text-gray-800 mb-4">Recent Activity</h3>
+                <ul class="space-y-3">
+                    <li class="flex items-center space-x-3 text-gray-700">
+                        <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        <span>Pushed **5 commits** to **Project Dashboard**</span>
+                    </li>
+                    <li class="flex items-center space-x-3 text-gray-700">
+                        <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
+                        <span>Completed **Better Decor Mockup** project</span>
+                    </li>
+                    <li class="flex items-center space-x-3 text-gray-700">
+                        <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h-3m3 0h3"></path></svg>
+                        <span>Opened new issue on **Calculator** project</span>
+                    </li>
+                </ul>
+            </div>
+
+        </div>
+        
+        <div class="lg:col-span-1">
+            
+            <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-100">
+                <h3 class="text-2xl font-bold text-gray-800 mb-4">Trending Projects</h3>
+                <div class="space-y-4">
+                    
+                    <a href="#" class="flex items-center space-x-3 hover:bg-gray-50 p-2 -m-2 rounded-lg transition-colors">
+                        <img src="https://placehold.co/40x40/059669/ffffff?text=PD" alt="Project Dashboard icon" class="w-10 h-10 rounded-lg object-cover">
+                        <div>
+                            <p class="font-semibold text-gray-800">Project Dashboard</p>
+                            <p class="text-sm text-gray-500">128 stars | 32 forks</p>
+                        </div>
+                    </a>
+                    
+                    <a href="#" class="flex items-center space-x-3 hover:bg-gray-50 p-2 -m-2 rounded-lg transition-colors">
+                        <img src="https://placehold.co/40x40/fcd34d/333333?text=BD" alt="Better Decor icon" class="w-10 h-10 rounded-lg object-cover">
+                        <div>
+                            <p class="font-semibold text-gray-800">Better Decor</p>
+                            <p class="text-sm text-gray-500">128 stars | 32 forks</p>
+                        </div>
+                    </a>
+
+                    <a href="#" class="flex items-center space-x-3 hover:bg-gray-50 p-2 -m-2 rounded-lg transition-colors">
+                        <img src="https://placehold.co/40x40/60a5fa/ffffff?text=C" alt="Calculator icon" class="w-10 h-10 rounded-lg object-cover">
+                        <div>
+                            <p class="font-semibold text-gray-800">Calculator</p>
+                            <p class="text-sm text-gray-500">128 stars | 32 forks</p>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+        <div id="messages" class="data-page hidden p-6 bg-white rounded-xl shadow-lg">
+            <h2 class="text-3xl font-extrabold text-gray-800 mb-6 border-b pb-3">Messages</h2>
+            
+            <div id="message-list" class="message-list flex flex-col space-y-4 pr-2">
+                
+                <div class="flex justify-start">
+                    <div class="message-bubble message-other bg-gray-200 text-gray-800 rounded-br-2xl">
+                        Hey man, just wanted to say the site looks really good! You’ve got a great eye for design. Can’t believe you’re still a junior dev, it looks super professional 👏🔥
+                    </div>
+                </div>
+
+                <div class="flex justify-start">
+                    <div class="message-bubble message-other bg-gray-200 text-gray-800 rounded-br-2xl">
+                        Brooo the website came out clean! I love how smooth everything feels, especially on mobile. You definitely leveled up with this one 💪
+                    </div>
+                </div>
+                
+                <div class="flex justify-start">
+                    <div class="message-bubble message-other bg-gray-200 text-gray-800 rounded-br-2xl">
+                        Thanks again for helping me with the site. You really nailed what I had in mind! It’s simple but still looks modern, great work bro 🙌
+                    </div>
+                </div>
+
+                <div class="flex justify-start">
+                    <div class="message-bubble message-other bg-gray-200 text-gray-800 rounded-br-2xl">
+                        Yo, I just showed the site to a few people and they were all impressed 😭🔥 You’re seriously improving fast, keep going man, this is quality stuff.
+                    </div>
+                </div>
+                
+                <div class="flex justify-start">
+                    <div class="message-bubble message-other bg-gray-200 text-gray-800 rounded-br-2xl">
+                        Dude I’m so happy with how it turned out! The layout, the colors, everything just fits perfectly. You’ve got real talent bro, keep pushing.
+                    </div>
+                </div>
+                
+                <div class="h-4"></div>
+
+            </div>
+
+            <div class="flex-shrink-0 p-3 bg-gray-100 mt-6 rounded-lg border border-gray-300">
+                <div class="flex items-center space-x-2">
+                    <input type="text" placeholder="Start a new chat..." class="flex-grow px-4 py-2 bg-white border border-gray-300 rounded-full focus:outline-none" disabled>
+                    <button class="bg-gray-400 text-white p-2 rounded-full shadow-md cursor-not-allowed" disabled>
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+<div id="stats" class="data-page hidden p-4 sm:p-6">
+    <h2 class="text-3xl font-extrabold text-gray-800 mb-6 border-b pb-3">Developer Stats</h2>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        
+        <div class="bg-white p-5 rounded-xl shadow-md flex items-center border border-gray-100">
+            <div class="icon-bg-green w-14 h-14 rounded-full flex items-center justify-center mr-4">
+                <svg class="w-8 h-8" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            </div>
+            <div>
+                <p class="text-gray-600 text-sm font-semibold">Projects Completed</p>
+                <p class="text-3xl font-extrabold text-gray-900">10</p>
+            </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-xl shadow-md flex items-center border border-gray-100">
+            <div class="icon-bg-blue w-14 h-14 rounded-full flex items-center justify-center mr-4">
+                <svg class="w-8 h-8" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h3M12 11c0 1.657-1.343 3-3 3S6 12.657 6 11V5a3 3 0 013-3h3.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V19a2 2 0 01-2 2h-6a2 2 0 01-2-2v-3"></path></svg>
+            </div>
+            <div>
+                <p class="text-gray-600 text-sm font-semibold">Total Commits</p>
+                <p class="text-3xl font-extrabold text-gray-900">182</p>
+            </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-xl shadow-md flex items-center border border-gray-100">
+            <div class="icon-bg-yellow w-14 h-14 rounded-full flex items-center justify-center mr-4">
+                <svg class="w-8 h-8" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            </div>
+            <div>
+                <p class="text-gray-600 text-sm font-semibold">Open Issues</p>
+                <p class="text-3xl font-extrabold text-gray-900">5</p>
+            </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-xl shadow-md flex items-center border border-gray-100">
+            <div class="icon-bg-purple w-14 h-14 rounded-full flex items-center justify-center mr-4">
+                <svg class="w-8 h-8" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+            </div>
+            <div>
+                <p class="text-gray-600 text-sm font-semibold">Deployments</p>
+                <p class="text-3xl font-extrabold text-gray-900">86</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="setting" class="data-page hidden p-6 bg-white rounded-xl shadow-lg">
+    <h2 class="text-3xl font-extrabold text-gray-800 mb-6 border-b pb-3">Settings</h2>
+    <p class="text-gray-700 italic">This is the placeholder content for the **Settings** section.</p>
+</div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const sidebar = document.getElementById('sidebar');
+            const menuToggle = document.getElementById('menu-toggle');
+            const navLinks = document.querySelectorAll('.nav-link');
+            
+            // Navbar Elements
+            const searchBtn = document.getElementById('search-btn');
+            const notificationBell = document.getElementById('notification-bell');
+            const userAvatarBtn = document.getElementById('user-avatar-btn');
+            const logoutBtn = document.getElementById('logout-btn');
+            
+            const modal = document.getElementById('notification-modal');
+            const modalCloseBtn = document.getElementById('modal-close');
+            const modalTitle = document.getElementById('modal-title');
+            const modalBody = document.getElementById('modal-body');
+            const contentPages = document.querySelectorAll('.data-page'); 
+
+            // Project Card Interaction Elements
+            const shareButtons = document.querySelectorAll('.data-action-share');
+            const favoriteButtons = document.querySelectorAll('.data-action-favorite');
+
+            // --- Modal Handler (Replaces alert()) ---
+            function showModal(title, body) {
+                modalTitle.textContent = title;
+                modalBody.textContent = body;
+                modal.style.display = 'block';
+            }
+
+            modalCloseBtn.addEventListener('click', () => {
+                modal.style.display = 'none';
+            });
+
+            window.addEventListener('click', (event) => {
+                if (event.target == modal) {
+                    modal.style.display = 'none';
+                }
+            });
+
+
+            // --- 1. Sidebar Mobile Toggle Functionality ---
+            if (menuToggle) {
+                menuToggle.addEventListener('click', () => {
+                    sidebar.classList.toggle('mobile-open');
+                });
+            }
+
+            // --- 2. Sidebar Active State & Content Switching Logic ---
+            const showPage = (targetId) => {
+                const targetPage = document.getElementById(targetId);
+
+                // 1. Content Switching
+                contentPages.forEach(page => {
+                    page.classList.add('hidden');
+                });
+                if (targetPage) {
+                    targetPage.classList.remove('hidden');
+                    // Scroll the main content to the top when switching pages
+                    document.querySelector('.main-content').scrollTop = 0;
+                }
+
+                // 2. Sidebar Link Activation: Reset all links
+                document.querySelectorAll('.data-nav-link').forEach(wrapper => {
+                    const link = wrapper.querySelector('.nav-link');
+                    if (link) {
+                         // Remove active wrapper class
+                        wrapper.classList.remove('active-link-wrapper');
+                        // Reset link styles and icon color (set stroke to white via currentColor)
+                        link.classList.remove('active-link', 'bg-white', 'text-green-700');
+                        link.classList.add('text-white'); 
+                    }
+                });
+
+                // 3. Sidebar Link Activation: Set active state on the current link
+                const activeLink = document.querySelector(`.nav-link[data-target="${targetId}"]`);
+                if (activeLink) {
+                    const parentDiv = activeLink.closest('.data-nav-link');
+                    parentDiv.classList.add('active-link-wrapper');
+                    
+                    // Update link styles to match the pill appearance
+                    activeLink.classList.add('active-link');
+                    activeLink.classList.remove('text-white');
+                }
+            };
+            
+            navLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault(); 
+                    
+                    const targetId = link.getAttribute('data-target');
+                    showPage(targetId);
+
+                    // Hide the sidebar on mobile after click
+                    if (window.innerWidth < 1024) {
+                        sidebar.classList.remove('mobile-open');
+                    }
+                });
+            });
+
+            // Initial page load based on hash or default to 'projects'
+            const initialHash = window.location.hash.substring(1) || 'projects';
+            showPage(initialHash);
+            
+            // --- 3. Header Button Interactions (Placeholder) ---
+            searchBtn.addEventListener('click', () => {
+                showModal('Search Initiated', 'This button would normally open a search overlay or navigate to a search page.');
+            });
+
+            notificationBell.addEventListener('click', () => {
+                showModal('Notifications', 'You have a new message and 2 unread project comments!');
+                document.getElementById('notification-dot').classList.add('hidden');
+            });
+            
+            userAvatarBtn.addEventListener('click', () => {
+                showModal('User Profile', 'Avatar clicked. You can view your account details here.');
+            });
+            
+            logoutBtn.addEventListener('click', () => {
+                showModal('Logout', 'You have been logged out successfully.');
+            });
+
+            // --- 4. Project Card Action Button Interactions (Placeholder) ---
+            shareButtons.forEach(btn => {
+                const projectTitle = btn.closest('.data-project').querySelector('.data-title').textContent;
+                btn.addEventListener('click', () => {
+                    showModal('Share Project', `Ready to share "${projectTitle}"! (Link copied to clipboard)`);
+                });
+            });
+
+            favoriteButtons.forEach(btn => {
+                const projectTitle = btn.closest('.data-project').querySelector('.data-title').textContent;
+                btn.addEventListener('click', () => {
+                    showModal('Favorite Project', `"${projectTitle}" has been added to your favorites!`);
+                    // Optional: Toggle a visual 'liked' state
+                    btn.classList.toggle('text-red-500'); 
+                    btn.classList.toggle('text-gray-600'); 
+                });
+            });
+        });
+    </script>
+</body>
+</html>
